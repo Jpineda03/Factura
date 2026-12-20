@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factura de Servicios Profesionales - Javett Pineda Concepción</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        /* Estilos para campos editables en pantalla */
+        [contenteditable="true"] {
+            border-radius: 0.25rem;
+            padding: 1px 4px;
+            margin: -1px -4px;
+            transition: background-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+
+        [contenteditable="true"]:hover {
+            background-color: #f8fafc;
+            box-shadow: 0 0 0 1px #cbd5e1;
+        }
+
+        [contenteditable="true"]:focus {
+            background-color: #eff6ff;
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+
+        /* Inputs discretos para números */
+        .clean-input {
+            background: transparent;
+            border: 1px solid transparent;
+            border-radius: 0.25rem;
+            padding: 2px 4px;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        .clean-input:hover {
+            background-color: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .clean-input:focus {
+            background-color: #eff6ff;
+            border-color: #3b82f6;
+        }
+
+        /* Configuración de impresión */
+        @media print {
+            @page {
+                size: letter;
+                margin: 0.4in;
+            }
+
+            body {
+                background-color: #ffffff !important;
+                margin: 0;
+                padding: 0;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .invoice-sheet {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                border-radius: 0 !important;
+            }
+
+            [contenteditable="true"],
+            .clean-input {
+                box-shadow: none !important;
+                border-color: transparent !important;
+                background-color: transparent !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen py-6 px-3 sm:px-6 lg:py-10">
+
+    <!-- Barra de Controles (Oculta al imprimir) -->
+    <div class="no-print max-w-4xl mx-auto mb-6 bg-white border border-slate-200 rounded-xl shadow-sm p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3 w-full md:w-auto">
+            <div class="h-10 w-10 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            </div>
+            <div>
+                <h2 class="text-sm font-bold text-slate-900">Modo de Edición Activo</h2>
+                <p class="text-xs text-slate-500">Haz clic sobre cualquier texto o monto para editarlo antes de imprimir.</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 w-full md:w-auto">
+            <!-- Selector rápido de ITBMS -->
+            <div class="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
+                <span class="text-xs font-semibold text-slate-600 px-2">ITBMS:</span>
+                <button type="button" id="btnItbms0" onclick="setItbms(0)" class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-slate-900 text-white shadow-sm">
+                    0% (Exento)
+                </button>
+                <button type="button" id="btnItbms7" onclick="setItbms(7)" class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                    7%
+                </button>
+            </div>
+
+            <!-- Botón Agregar Fila -->
+            <button type="button" onclick="addRow()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition-colors shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                Agregar línea
+            </button>
+
+            <!-- Botón Imprimir / PDF -->
+            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 transition-colors shadow-sm cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                Imprimir / Guardar PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Hoja de Factura -->
+    <main class="invoice-sheet max-w-4xl mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <!-- Banda superior decorativa -->
+        <div class="h-2.5 bg-gradient-to-r from-slate-900 via-blue-900 to-slate-800"></div>
+
+        <div class="p-6 sm:p-10 md:p-12">
+            <!-- Encabezado: Emisor y Título de Factura -->
+            <header class="flex flex-col sm:flex-row justify-between items-start gap-6 pb-8 border-b border-slate-200">
+                <!-- Datos del Emisor -->
+                <div class="space-y-1.5">
+                    <h1 contenteditable="true" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                        Javett Pineda Concepción
+                    </h1>
+                    <p contenteditable="true" class="text-sm font-semibold text-blue-800 uppercase tracking-wide">
+                        Servicios Profesionales
+                    </p>
+                    <div class="pt-1 text-sm text-slate-600 space-y-0.5">
+                        <p>
+                            <span class="font-semibold text-slate-700">Cédula / RUC:</span>
+                            <span contenteditable="true">9-747-2034 DV 30</span>
+                        </p>
+                        <p contenteditable="true">Ciudad de Panamá, Panamá</p>
+                    </div>
+                </div>
+
+                <!-- Título y Metadatos de la Factura -->
+                <div class="sm:text-right w-full sm:w-auto">
+                    <div class="inline-block bg-slate-900 text-white px-4 py-1.5 rounded-lg mb-3">
+                        <span contenteditable="true" class="text-xs font-bold tracking-widest uppercase">
+                            Factura de Servicios Profesionales
+                        </span>
+                    </div>
+                    <div class="text-sm space-y-1 text-slate-600">
+                        <p class="flex sm:justify-end gap-2">
+                            <span class="font-semibold text-slate-800">N.° de Factura:</span>
+                            <span contenteditable="true" class="font-mono font-bold text-slate-900">0001-2026</span>
+                        </p>
+                        <p class="flex sm:justify-end gap-2">
+                            <span class="font-semibold text-slate-800">Fecha de Emisión:</span>
+                            <span contenteditable="true">20 de diciembre de 2026</span>
+                        </p>
+                        <p class="flex sm:justify-end gap-2">
+                            <span class="font-semibold text-slate-800">Período:</span>
+                            <span contenteditable="true">Diciembre 2026</span>
+                        </p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Sección Cliente -->
+            <section class="py-6 grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Facturado a (Cliente)</p>
+                    <h3 contenteditable="true" class="text-lg font-bold text-slate-900">PANAMA TEC</h3>
+                    <div class="mt-1.5 text-sm text-slate-600 space-y-0.5">
+                        <p contenteditable="true">Vía 12 de Octubre, Ciudad de Panamá, Panamá</p>
+                        <p>
+                            <span class="font-medium text-slate-700">RUC / DV:</span>
+                            <span contenteditable="true" class="text-slate-500">Agregar RUC si aplica</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col justify-between">
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Condiciones de Pago</p>
+                        <p contenteditable="true" class="text-sm font-semibold text-slate-800">Transferencia bancaria / Contado</p>
+                        <p contenteditable="true" class="text-xs text-slate-500 mt-1">Moneda: Dólares Estadounidenses (USD / PAB)</p>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-200 flex items-center justify-between">
+                        <span class="text-xs font-medium text-slate-500">Estado:</span>
+                        <span contenteditable="true" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                            Por cobrar / Emitida
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tabla de Detalle del Servicio -->
+            <section class="mt-2">
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-xs uppercase tracking-wider">
+                                <th class="py-3.5 px-4 font-semibold w-20 text-center">Cant.</th>
+                                <th class="py-3.5 px-4 font-semibold">Descripción del Servicio</th>
+                                <th class="py-3.5 px-4 font-semibold w-36 text-right">Precio Unitario</th>
+                                <th class="py-3.5 px-4 font-semibold w-36 text-right">Total Línea</th>
+                                <th class="no-print py-3.5 px-2 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody" class="divide-y divide-slate-200 text-sm">
+                            <!-- Fila Inicial Prellenada -->
+                            <tr class="item-row hover:bg-slate-50/70 transition-colors">
+                                <td class="py-4 px-4 align-top text-center">
+                                    <input type="number" min="0" step="1" value="1" oninput="calculateTotals()" class="clean-input item-qty w-14 text-center font-medium text-slate-800">
+                                </td>
+                                <td class="py-4 px-4 align-top">
+                                    <div contenteditable="true" class="text-slate-800 font-medium leading-relaxed">
+                                        Servicios profesionales correspondientes al mes de diciembre de 2026 (Dirección General y gestión operativa)
+                                    </div>
+                                </td>
+                                <td class="py-4 px-4 align-top text-right">
+                                    <div class="inline-flex items-center justify-end">
+                                        <span class="text-slate-500 mr-1">$</span>
+                                        <input type="number" min="0" step="0.01" value="700.00" oninput="calculateTotals()" class="clean-input item-price w-24 text-right font-medium text-slate-800">
+                                    </div>
+                                </td>
+                                <td class="py-4 px-4 align-top text-right font-semibold text-slate-900 item-total">
+                                    $700.00
+                                </td>
+                                <td class="no-print py-4 px-2 align-top text-center">
+                                    <button type="button" onclick="removeRow(this)" title="Eliminar fila" class="text-slate-400 hover:text-red-600 transition-colors p-1">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                        </svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Resumen de Totales -->
+            <section class="mt-8 flex flex-col sm:flex-row justify-between items-start gap-8">
+                <!-- Observaciones adicionales -->
+                <div class="w-full sm:w-1/2">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Notas / Observaciones</p>
+                    <p contenteditable="true" class="text-xs text-slate-600 leading-relaxed bg-slate-50 border border-slate-200 rounded-lg p-3">
+                        Honorarios profesionales facturados mensualmente.
+                    </p>
+                </div>
+
+                <!-- Bloque de Totales -->
+                <div class="w-full sm:w-80 space-y-2.5">
+                    <div class="flex justify-between items-center text-sm text-slate-600 px-2">
+                        <span>Subtotal</span>
+                        <span id="subtotalDisplay" class="font-semibold text-slate-800">$700.00</span>
+                    </div>
+
+                    <div class="flex justify-between items-center text-sm text-slate-600 px-2">
+                        <span id="itbmsLabel">ITBMS (0% / Exento)</span>
+                        <span id="itbmsDisplay" class="font-semibold text-slate-800">$0.00</span>
+                    </div>
+
+                    <div class="h-px bg-slate-200 my-1"></div>
+
+                    <div class="flex justify-between items-center bg-slate-900 text-white rounded-xl px-4 py-3.5 shadow-sm">
+                        <span class="text-sm font-semibold tracking-wide uppercase">Total a Pagar</span>
+                        <span id="totalDisplay" class="text-xl font-extrabold tracking-tight">$700.00</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sección de Firmas -->
+            <section class="mt-16 pt-8 grid grid-cols-1 sm:grid-cols-2 gap-12 sm:gap-16">
+                <div class="text-center">
+                    <div class="border-b border-slate-400 h-14 mb-2"></div>
+                    <p contenteditable="true" class="text-sm font-bold text-slate-900">Javett Pineda Concepción</p>
+                    <p contenteditable="true" class="text-xs text-slate-500">Emisor / Proveedor de Servicios</p>
+                    <p contenteditable="true" class="text-[11px] text-slate-400 mt-0.5">Cédula: 9-747-2034 DV 30</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="border-b border-slate-400 h-14 mb-2"></div>
+                    <p contenteditable="true" class="text-sm font-bold text-slate-900">Recibido por: PANAMA TEC</p>
+                    <p contenteditable="true" class="text-xs text-slate-500">Firma y Sello / Fecha de Recibido</p>
+                </div>
+            </section>
+
+            <!-- Pie de Página -->
+            <footer class="mt-12 pt-5 border-t border-slate-200 text-center">
+                <p contenteditable="true" class="text-xs font-medium text-slate-500">
+                    Documento de soporte para declaración de ingresos por servicios profesionales.
+                </p>
+            </footer>
+        </div>
+    </main>
+
+    <script>
+        // Estado actual de la tasa de ITBMS (0% por defecto)
+        let itbmsRate = 0;
+
+        /**
+         * Formatea un número como moneda USD ($0.00)
+         */
+        function formatCurrency(value) {
+            const num = parseFloat(value) || 0;
+            return '$' + num.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        /**
+         * Cambia la tasa de ITBMS entre 0% (Exento) y 7% y actualiza los estilos de los botones
+         */
+        function setItbms(rate) {
+            itbmsRate = rate;
+            const btn0 = document.getElementById('btnItbms0');
+            const btn7 = document.getElementById('btnItbms7');
+            const label = document.getElementById('itbmsLabel');
+
+            if (rate === 0) {
+                btn0.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-slate-900 text-white shadow-sm';
+                btn7.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                label.textContent = 'ITBMS (0% / Exento)';
+            } else {
+                btn7.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-slate-900 text-white shadow-sm';
+                btn0.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                label.textContent = 'ITBMS (7%)';
+            }
+
+            calculateTotals();
+        }
+
+        /**
+         * Recalcula el total de cada línea, subtotal, ITBMS y total a pagar
+         */
+        function calculateTotals() {
+            const rows = document.querySelectorAll('.item-row');
+            let subtotal = 0;
+
+            rows.forEach(row => {
+                const qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+                const price = parseFloat(row.querySelector('.item-price').value) || 0;
+                const lineTotal = qty * price;
+                subtotal += lineTotal;
+                row.querySelector('.item-total').textContent = formatCurrency(lineTotal);
+            });
+
+            const itbmsAmount = subtotal * (itbmsRate / 100);
+            const grandTotal = subtotal + itbmsAmount;
+
+            document.getElementById('subtotalDisplay').textContent = formatCurrency(subtotal);
+            document.getElementById('itbmsDisplay').textContent = formatCurrency(itbmsAmount);
+            document.getElementById('totalDisplay').textContent = formatCurrency(grandTotal);
+        }
+
+        /**
+         * Agrega una nueva línea de servicio a la tabla
+         */
+        function addRow() {
+            const tbody = document.getElementById('itemsBody');
+            const tr = document.createElement('tr');
+            tr.className = 'item-row hover:bg-slate-50/70 transition-colors';
+            tr.innerHTML = `
+                <td class="py-4 px-4 align-top text-center">
+                    <input type="number" min="0" step="1" value="1" oninput="calculateTotals()" class="clean-input item-qty w-14 text-center font-medium text-slate-800">
+                </td>
+                <td class="py-4 px-4 align-top">
+                    <div contenteditable="true" class="text-slate-800 font-medium leading-relaxed">
+                        Servicios profesionales adicionales
+                    </div>
+                </td>
+                <td class="py-4 px-4 align-top text-right">
+                    <div class="inline-flex items-center justify-end">
+                        <span class="text-slate-500 mr-1">$</span>
+                        <input type="number" min="0" step="0.01" value="0.00" oninput="calculateTotals()" class="clean-input item-price w-24 text-right font-medium text-slate-800">
+                    </div>
+                </td>
+                <td class="py-4 px-4 align-top text-right font-semibold text-slate-900 item-total">
+                    $0.00
+                </td>
+                <td class="no-print py-4 px-2 align-top text-center">
+                    <button type="button" onclick="removeRow(this)" title="Eliminar fila" class="text-slate-400 hover:text-red-600 transition-colors p-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            calculateTotals();
+        }
+
+        /**
+         * Elimina una fila de la tabla (manteniendo al menos una)
+         */
+        function removeRow(button) {
+            const tbody = document.getElementById('itemsBody');
+            if (tbody.querySelectorAll('.item-row').length > 1) {
+                button.closest('tr').remove();
+                calculateTotals();
+            }
+        }
+
+        // Inicializar cálculo al cargar
+        window.onload = function() {
+            calculateTotals();
+        };
+    </script>
+</body>
+</html>
